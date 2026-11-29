@@ -1,11 +1,18 @@
 import hmac
+import json
 import os
 import secrets
+import threading
+import time
 from decimal import Decimal, InvalidOperation
+from urllib.error import HTTPError, URLError
+from urllib.parse import urlencode
+from urllib.request import Request as HTTPRequest, urlopen
 
 from flask import (
     Blueprint,
     abort,
+    jsonify,
     redirect,
     render_template,
     request,
@@ -33,6 +40,8 @@ from models.conductores import registrar_conductor as guardar_conductor
 
 
 admin_bp = Blueprint("admin", __name__, url_prefix="/admin")
+_NOMINATIM_LOCK = threading.Lock()
+_NOMINATIM_ESTADO = {"ultimo_inicio": 0.0, "cache": {}}
 
 
 def _obtener_token_csrf():
@@ -84,26 +93,25 @@ def _validar_datos_parada(formulario, incluir_ruta=False):
     if valores["orden"] is None or valores["orden"] < 1:
         return valores, "El orden debe ser un número entero mayor que cero."
 
-    if bool(valores["latitud"]) != bool(valores["longitud"]):
-        return valores, "Captura ambas coordenadas o deja las dos vacías."
+    if not valores["latitud"] or not valores["longitud"]:
+        return valores, "Busca y selecciona la ubicación de la parada en el mapa."
 
-    if valores["latitud"]:
-        try:
-            latitud = Decimal(valores["latitud"])
-            longitud = Decimal(valores["longitud"])
-        except InvalidOperation:
-            return valores, "Las coordenadas deben ser números válidos."
+    try:
+        latitud = Decimal(valores["latitud"])
+        longitud = Decimal(valores["longitud"])
+    except (InvalidOperation, TypeError):
+        return valores, "Las coordenadas deben ser números válidos."
 
-        if (
-            not latitud.is_finite()
-            or not longitud.is_finite()
-            or not Decimal("-90") <= latitud <= Decimal("90")
-            or not Decimal("-180") <= longitud <= Decimal("180")
-        ):
-            return valores, "Las coordenadas están fuera de rango."
-    else:
-        valores["latitud"] = None
-        valores["longitud"] = None
+    if (
+        not latitud.is_finite()
+        or not longitud.is_finite()
+        or not Decimal("-90") <= latitud <= Decimal("90")
+        or not Decimal("-180") <= longitud <= Decimal("180")
+    ):
+        return valores, "Las coordenadas están fuera de rango."
+
+    valores["latitud"] = latitud
+    valores["longitud"] = longitud
 
     if incluir_ruta and valores["ruta_id"] is None:
         return valores, "Selecciona una ruta válida."
@@ -516,6 +524,88 @@ def paradas_admin():
         ruta_seleccionada=ruta_id,
         valores_parada=valores,
     )
+
+
+@admin_bp.route("/paradas/geocodificar", methods=["GET"])
+def buscar_ubicacion_parada():
+    consulta = request.args.get("q", "").strip()
+    if len(consulta) < 2 or len(consulta) > 200:
+        return jsonify({"error": "Escribe un nombre o una dirección válida para buscar."}), 400
+
+    clave_cache = consulta.casefold()
+    with _NOMINATIM_LOCK:
+        resultados_cache = _NOMINATIM_ESTADO["cache"].get(clave_cache)
+        if resultados_cache is not None:
+            return jsonify(resultados_cache)
+
+        espera = 1.1 - (time.monotonic() - _NOMINATIM_ESTADO["ultimo_inicio"])
+        if espera > 0:
+            time.sleep(espera)
+        _NOMINATIM_ESTADO["ultimo_inicio"] = time.monotonic()
+
+    parametros = urlencode(
+        {
+            "q": f"{consulta}, Ciudad Juárez, Chihuahua, México",
+            "format": "jsonv2",
+            "limit": 5,
+            "countrycodes": "mx",
+            "accept-language": "es",
+        }
+    )
+    servicio_geocodificacion = os.environ.get(
+        "VIA_GEOCODING_URL",
+        "https://nominatim.openstreetmap.org/search",
+    ).strip().rstrip("?")
+    solicitud = HTTPRequest(
+        servicio_geocodificacion + "?" + parametros,
+        headers={
+            "User-Agent": "VIA-Paradas/1.0",
+            "Referer": request.url_root,
+            "Accept": "application/json",
+        },
+    )
+
+    try:
+        with urlopen(solicitud, timeout=10) as respuesta:
+            datos = json.loads(respuesta.read().decode("utf-8"))
+    except HTTPError as error:
+        estado = 429 if error.code == 429 else 502
+        return jsonify({"error": "El servicio de búsqueda no respondió. Inténtalo más tarde."}), estado
+    except (URLError, TimeoutError, OSError, json.JSONDecodeError):
+        return jsonify({"error": "No se pudo consultar el servicio de ubicaciones."}), 502
+
+    resultados = []
+    if isinstance(datos, list):
+        for elemento in datos:
+            try:
+                latitud = Decimal(elemento.get("lat", ""))
+                longitud = Decimal(elemento.get("lon", ""))
+            except (InvalidOperation, TypeError):
+                continue
+
+            if (
+                not latitud.is_finite()
+                or not longitud.is_finite()
+                or not Decimal("-90") <= latitud <= Decimal("90")
+                or not Decimal("-180") <= longitud <= Decimal("180")
+            ):
+                continue
+
+            resultados.append(
+                {
+                    "nombre": str(elemento.get("display_name", "Ubicación encontrada")),
+                    "latitud": str(latitud),
+                    "longitud": str(longitud),
+                }
+            )
+
+    with _NOMINATIM_LOCK:
+        cache = _NOMINATIM_ESTADO["cache"]
+        if len(cache) >= 100:
+            cache.pop(next(iter(cache)))
+        cache[clave_cache] = resultados
+
+    return jsonify(resultados)
 
 
 @admin_bp.route("/paradas/<int:recorrido_id>/editar", methods=["GET", "POST"])

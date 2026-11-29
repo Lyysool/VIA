@@ -160,6 +160,50 @@ form button{
     color: #526b7a;
     font-size: 14px;
 }
+.ayuda-geocodificador,
+.estado-geocodificador{
+    margin: 8px 0 12px;
+    color: #526b7a;
+    font-size: 13px;
+    line-height: 1.5;
+}
+.estado-geocodificador:empty{
+    display: none;
+}
+.resultados-geocodificador{
+    width: 100%;
+    margin: 8px 0 14px;
+    padding: 12px;
+    border: 1px solid #dce8ef;
+    border-radius: 10px;
+    background-color: white;
+    color: #123b59;
+    font: inherit;
+}
+.mapa-seleccion-parada{
+    width: 100%;
+    height: 300px;
+    margin: 12px 0;
+    border: 1px solid #dce8ef;
+    border-radius: 14px;
+    overflow: hidden;
+    background-color: #f4f8fb;
+    z-index: 0;
+}
+.coordenadas-seleccionadas{
+    color: #526b7a;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+.atribucion-geocodificador{
+    margin: 8px 0 16px;
+    color: #668092;
+    font-size: 11px;
+    text-align: left;
+}
+.atribucion-geocodificador a{
+    color: #1684b9;
+}
 .estimacion-tiempo{
     margin: 18px 0 24px;
     padding: 18px;
@@ -242,6 +286,9 @@ form button{
 @media (max-width: 480px){
     .mapa-unidades{
         height: 260px;
+    }
+    .mapa-seleccion-parada{
+        height: 250px;
     }
     .menu-accesos{
         top: 10px;

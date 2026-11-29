@@ -6,6 +6,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel administrativo | VÍA</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+        crossorigin="">
 </head>
 
 <body>
@@ -162,20 +165,29 @@
 
             {% if parada_edicion %}
                 <h3>Editar parada de {{ parada_edicion.ruta }}</h3>
-                <form method="POST" action="{{ url_for('admin.editar_parada_admin', recorrido_id=parada_edicion.recorrido_id) }}">
+                <form method="POST" class="formulario-parada-geolocalizada" data-geocodificar-url="{{ url_for('admin.buscar_ubicacion_parada') }}" action="{{ url_for('admin.editar_parada_admin', recorrido_id=parada_edicion.recorrido_id) }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
                     <label for="editar_parada_nombre">Nombre</label>
                     <input type="text" id="editar_parada_nombre" name="nombre" value="{{ valores_parada.nombre }}" required>
 
-                    <label for="editar_parada_ubicacion">Ubicación o referencia (opcional)</label>
-                    <input type="text" id="editar_parada_ubicacion" name="ubicacion" value="{{ valores_parada.ubicacion or '' }}">
+                    <label for="editar_parada_ubicacion">Dirección o referencia para buscar</label>
+                    <input type="text" id="editar_parada_ubicacion" class="campo-ubicacion-parada" name="ubicacion" value="{{ valores_parada.ubicacion or '' }}">
+                    <p class="ayuda-geocodificador">Si dejas este campo vacío, se buscará el nombre de la parada.</p>
 
-                    <label for="editar_parada_latitud">Latitud (opcional)</label>
-                    <input type="text" id="editar_parada_latitud" name="latitud" inputmode="decimal" value="{{ valores_parada.latitud or '' }}">
+                    <button type="button" class="boton-buscar-ubicacion">Buscar ubicación</button>
+                    <p class="estado-geocodificador" role="status" aria-live="polite"></p>
 
-                    <label for="editar_parada_longitud">Longitud (opcional)</label>
-                    <input type="text" id="editar_parada_longitud" name="longitud" inputmode="decimal" value="{{ valores_parada.longitud or '' }}">
+                    <label class="etiqueta-resultados-geocodificador" for="editar_parada_resultados" hidden>Elige el resultado correcto</label>
+                    <select id="editar_parada_resultados" class="resultados-geocodificador" hidden>
+                        <option value="">Selecciona una ubicación</option>
+                    </select>
+
+                    <div class="mapa-seleccion-parada" role="region" aria-label="Mapa para ajustar la ubicación de la parada" hidden></div>
+                    <p class="coordenadas-seleccionadas">Coordenadas: <span class="texto-coordenadas-parada">Sin seleccionar</span></p>
+                    <p class="atribucion-geocodificador">Búsqueda de ubicación © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a>.</p>
+                    <input type="hidden" id="editar_parada_latitud" class="coordenada-latitud-parada" name="latitud" value="{{ valores_parada.latitud or '' }}">
+                    <input type="hidden" id="editar_parada_longitud" class="coordenada-longitud-parada" name="longitud" value="{{ valores_parada.longitud or '' }}">
 
                     <label for="editar_parada_orden">Orden dentro de la ruta</label>
                     <input type="number" id="editar_parada_orden" name="orden" min="1" value="{{ valores_parada.orden }}" required>
@@ -185,7 +197,7 @@
                 <a href="{{ url_for('admin.panel', seccion='paradas', ruta_id=parada_edicion.ruta_id) }}">Cancelar edición</a>
             {% elif rutas %}
                 <h3>Agregar parada</h3>
-                <form method="POST" action="{{ url_for('admin.paradas_admin') }}">
+                <form method="POST" class="formulario-parada-geolocalizada" data-geocodificar-url="{{ url_for('admin.buscar_ubicacion_parada') }}" action="{{ url_for('admin.paradas_admin') }}">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
 
                     <label for="nueva_parada_ruta">Ruta</label>
@@ -199,14 +211,23 @@
                     <label for="nueva_parada_nombre">Nombre</label>
                     <input type="text" id="nueva_parada_nombre" name="nombre" value="{{ valores_parada.nombre }}" required>
 
-                    <label for="nueva_parada_ubicacion">Ubicación o referencia (opcional)</label>
-                    <input type="text" id="nueva_parada_ubicacion" name="ubicacion" value="{{ valores_parada.ubicacion or '' }}">
+                    <label for="nueva_parada_ubicacion">Dirección o referencia para buscar</label>
+                    <input type="text" id="nueva_parada_ubicacion" class="campo-ubicacion-parada" name="ubicacion" value="{{ valores_parada.ubicacion or '' }}">
+                    <p class="ayuda-geocodificador">Si dejas este campo vacío, se buscará el nombre de la parada.</p>
 
-                    <label for="nueva_parada_latitud">Latitud (opcional)</label>
-                    <input type="text" id="nueva_parada_latitud" name="latitud" inputmode="decimal" value="{{ valores_parada.latitud or '' }}">
+                    <button type="button" class="boton-buscar-ubicacion">Buscar ubicación</button>
+                    <p class="estado-geocodificador" role="status" aria-live="polite"></p>
 
-                    <label for="nueva_parada_longitud">Longitud (opcional)</label>
-                    <input type="text" id="nueva_parada_longitud" name="longitud" inputmode="decimal" value="{{ valores_parada.longitud or '' }}">
+                    <label class="etiqueta-resultados-geocodificador" for="nueva_parada_resultados" hidden>Elige el resultado correcto</label>
+                    <select id="nueva_parada_resultados" class="resultados-geocodificador" hidden>
+                        <option value="">Selecciona una ubicación</option>
+                    </select>
+
+                    <div class="mapa-seleccion-parada" role="region" aria-label="Mapa para ajustar la ubicación de la parada" hidden></div>
+                    <p class="coordenadas-seleccionadas">Coordenadas: <span class="texto-coordenadas-parada">Sin seleccionar</span></p>
+                    <p class="atribucion-geocodificador">Búsqueda de ubicación © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">colaboradores de OpenStreetMap</a>.</p>
+                    <input type="hidden" id="nueva_parada_latitud" class="coordenada-latitud-parada" name="latitud" value="{{ valores_parada.latitud or '' }}">
+                    <input type="hidden" id="nueva_parada_longitud" class="coordenada-longitud-parada" name="longitud" value="{{ valores_parada.longitud or '' }}">
 
                     <label for="nueva_parada_orden">Orden dentro de la ruta</label>
                     <input type="number" id="nueva_parada_orden" name="orden" min="1" value="{{ valores_parada.orden }}" required>
@@ -242,6 +263,189 @@
             <button type="submit">Cerrar sesión</button>
         </form>
     </div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+        crossorigin=""></script>
+    <script>
+    document.querySelectorAll('.formulario-parada-geolocalizada').forEach(formulario => {
+        const campoNombre = formulario.querySelector('[name="nombre"]');
+        const campoUbicacion = formulario.querySelector('.campo-ubicacion-parada');
+        const campoLatitud = formulario.querySelector('.coordenada-latitud-parada');
+        const campoLongitud = formulario.querySelector('.coordenada-longitud-parada');
+        const botonBuscar = formulario.querySelector('.boton-buscar-ubicacion');
+        const selectorResultados = formulario.querySelector('.resultados-geocodificador');
+        const etiquetaResultados = formulario.querySelector('.etiqueta-resultados-geocodificador');
+        const estado = formulario.querySelector('.estado-geocodificador');
+        const contenedorMapa = formulario.querySelector('.mapa-seleccion-parada');
+        const textoCoordenadas = formulario.querySelector('.texto-coordenadas-parada');
+        let resultados = [];
+        let mapa = null;
+        let marcador = null;
+        let ultimaBusqueda = 0;
+
+        function leerCoordenadas(latitud, longitud) {
+            if (!latitud || !longitud) {
+                return null;
+            }
+
+            const latitudNumero = Number(latitud);
+            const longitudNumero = Number(longitud);
+            if (!Number.isFinite(latitudNumero) ||
+                !Number.isFinite(longitudNumero) ||
+                latitudNumero < -90 || latitudNumero > 90 ||
+                longitudNumero < -180 || longitudNumero > 180) {
+                return null;
+            }
+
+            return [latitudNumero, longitudNumero];
+        }
+
+        function mostrarCoordenadas(latitud, longitud) {
+            textoCoordenadas.textContent = latitud.toFixed(7) + ', ' + longitud.toFixed(7);
+        }
+
+        function guardarPosicionMarcador() {
+            const posicion = marcador.getLatLng();
+            const latitud = Number(posicion.lat.toFixed(7));
+            const longitud = Number(posicion.lng.toFixed(7));
+            campoLatitud.value = latitud.toFixed(7);
+            campoLongitud.value = longitud.toFixed(7);
+            mostrarCoordenadas(latitud, longitud);
+        }
+
+        function colocarMarcador(coordenadas, guardar = true) {
+            if (typeof L === 'undefined') {
+                estado.textContent = 'No se pudo cargar el mapa. Recarga la página e inténtalo de nuevo.';
+                return false;
+            }
+
+            contenedorMapa.hidden = false;
+            if (!mapa) {
+                mapa = L.map(contenedorMapa).setView(coordenadas, 16);
+                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                }).addTo(mapa);
+            } else {
+                mapa.setView(coordenadas, 16);
+            }
+
+            if (!marcador) {
+                marcador = L.marker(coordenadas, { draggable: true }).addTo(mapa);
+                marcador.on('dragend', guardarPosicionMarcador);
+            } else {
+                marcador.setLatLng(coordenadas);
+            }
+
+            if (guardar) {
+                guardarPosicionMarcador();
+            } else {
+                mostrarCoordenadas(coordenadas[0], coordenadas[1]);
+            }
+
+            estado.textContent = 'Arrastra el marcador para ajustar el punto exacto.';
+            window.setTimeout(() => mapa.invalidateSize(), 0);
+            return true;
+        }
+
+        async function buscarUbicacion() {
+            const ahora = Date.now();
+            if (ahora - ultimaBusqueda < 1100) {
+                estado.textContent = 'Espera un momento antes de hacer otra búsqueda.';
+                return;
+            }
+
+            const consulta = campoUbicacion.value.trim() || campoNombre.value.trim();
+            if (consulta.length < 2) {
+                estado.textContent = 'Escribe el nombre de la parada o una dirección.';
+                return;
+            }
+
+            ultimaBusqueda = ahora;
+            botonBuscar.disabled = true;
+            estado.textContent = 'Buscando ubicaciones...';
+            selectorResultados.hidden = true;
+            etiquetaResultados.hidden = true;
+
+            try {
+                const parametros = new URLSearchParams({ q: consulta });
+                const respuesta = await fetch(
+                    formulario.dataset.geocodificarUrl + '?' + parametros.toString(),
+                    { headers: { Accept: 'application/json' } }
+                );
+                const datos = await respuesta.json();
+
+                if (!respuesta.ok) {
+                    throw new Error(datos.error || 'No se pudo buscar la ubicación.');
+                }
+
+                resultados = datos;
+                selectorResultados.replaceChildren(
+                    new Option('Selecciona una ubicación', '')
+                );
+
+                if (resultados.length === 0) {
+                    estado.textContent = 'No se encontraron ubicaciones. Prueba con una dirección más completa.';
+                    return;
+                }
+
+                resultados.forEach((resultado, indice) => {
+                    const opcion = new Option(resultado.nombre, String(indice));
+                    selectorResultados.add(opcion);
+                });
+                etiquetaResultados.hidden = false;
+                selectorResultados.hidden = false;
+                estado.textContent = 'Selecciona el resultado que corresponda a la parada.';
+            } catch (error) {
+                estado.textContent = error.message || 'No se pudo buscar la ubicación.';
+            } finally {
+                botonBuscar.disabled = false;
+            }
+        }
+
+        botonBuscar.addEventListener('click', buscarUbicacion);
+        selectorResultados.addEventListener('change', () => {
+            if (selectorResultados.value === '') {
+                return;
+            }
+
+            const resultado = resultados[Number(selectorResultados.value)];
+            const coordenadas = resultado && leerCoordenadas(
+                resultado.latitud,
+                resultado.longitud
+            );
+
+            if (!coordenadas) {
+                estado.textContent = 'El resultado no contiene coordenadas válidas.';
+                return;
+            }
+
+            if (!colocarMarcador(coordenadas)) {
+                return;
+            }
+
+            campoUbicacion.value = resultado.nombre;
+        });
+
+        formulario.addEventListener('submit', evento => {
+            if (!leerCoordenadas(campoLatitud.value, campoLongitud.value)) {
+                evento.preventDefault();
+                estado.textContent = 'Selecciona una ubicación válida en el mapa antes de guardar.';
+                contenedorMapa.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }
+        });
+
+        const coordenadasIniciales = leerCoordenadas(
+            campoLatitud.value,
+            campoLongitud.value
+        );
+        if (coordenadasIniciales) {
+            colocarMarcador(coordenadasIniciales, false);
+        } else {
+            estado.textContent = 'Busca la parada y selecciona su ubicación para abrir el mapa.';
+        }
+    });
+    </script>
 </body>
 
 </html>
