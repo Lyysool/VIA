@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json')}}">
+    <meta name="theme-color" content="#176B52">
+    <title>VIA</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+</head>
+<body>
+    <nav class="menu-accesos" aria-label="Acceso de personal">
+        <span>Acceso de personal</span>
+        <a href="{{ url_for('conductores.login') }}">Conductores</a>
+        <a href="{{ url_for('admin.login') }}">Administración</a>
+    </nav>
+
+    <div class="contenedor">
+    
+        <h1>Bienvenido a VIA</h1>
+        <p class="eslogan">tu camino tranquilo y seguro hacia la movilidad</p>
+
+        <h2>¿A dónde vamos ahora?</h2>
+        <a href="{{ url_for('buscar') }}" class="boton">Buscar mi destino</a>
+        <a href="{{ url_for('ruteras') }}" class="boton">Consultar rutas</a>
+
+        <p class="demostracion">demostracion</p>
+    </div>
+    <script>
+    if ("serviceWorker" in navigator) {
+        window.addEventListener("load", function () {
+            navigator.serviceWorker.register("/sw.js")
+                .then(function (registration) {
+                    console.log("VÍA PWA registrada:", registration.scope);
+                })
+                .catch(function (error) {
+                    console.error("Error al registrar PWA:", error);
+                });
+        });
+    }
+</script>
+</body>
+</html>

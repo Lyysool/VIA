@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel administrativo | VÍA</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+    <div class="contenedor">
+        <h1>VÍA</h1>
+        <p class="eslogan">Tu camino, más sencillo.</p>
+        <h2>Panel administrativo</h2>
+
+        {% if mensaje %}
+            <p role="status">{{ mensaje.texto }}</p>
+        {% endif %}
+        {% if error %}
+            <p role="alert">{{ error }}</p>
+        {% endif %}
+
+        <details class="ruta" id="conductores" {% if seccion_activa == 'conductores' %}open{% endif %}>
+            <summary>Conductores</summary>
+
+            {% if conductor_edicion %}
+                <h3>Editar conductor</h3>
+                <form method="POST" action="{{ url_for('admin.editar_conductor_admin', conductor_id=conductor_edicion.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                    <label for="editar_conductor_nombre">Nombre</label>
+                    <input type="text" id="editar_conductor_nombre" name="nombre" value="{{ valores_conductor.nombre }}" required>
+
+                    <label for="editar_conductor_usuario">Usuario</label>
+                    <input type="text" id="editar_conductor_usuario" name="usuario" value="{{ valores_conductor.usuario }}" autocomplete="username" required>
+
+                    <label for="editar_conductor_unidad">Unidad</label>
+                    <input type="text" id="editar_conductor_unidad" name="unidad" value="{{ valores_conductor.unidad }}" required>
+
+                    <p>Deja ambos campos vacíos para conservar la contraseña actual.</p>
+                    <label for="editar_conductor_contrasena">Nueva contraseña (opcional)</label>
+                    <input type="password" id="editar_conductor_contrasena" name="contrasena" autocomplete="new-password">
+
+                    <label for="editar_conductor_confirmar">Confirmar nueva contraseña</label>
+                    <input type="password" id="editar_conductor_confirmar" name="confirmar_contrasena" autocomplete="new-password">
+
+                    <button type="submit">Guardar cambios</button>
+                </form>
+                <a href="{{ url_for('admin.panel', seccion='conductores') }}">Cancelar edición</a>
+            {% else %}
+                <h3>Registrar conductor</h3>
+                <form method="POST" action="{{ url_for('admin.registrar_conductor_admin') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                    <label for="nuevo_conductor_nombre">Nombre</label>
+                    <input type="text" id="nuevo_conductor_nombre" name="nombre" value="{{ valores_conductor.nombre }}" required>
+
+                    <label for="nuevo_conductor_usuario">Usuario</label>
+                    <input type="text" id="nuevo_conductor_usuario" name="usuario" value="{{ valores_conductor.usuario }}" autocomplete="username" required>
+
+                    <label for="nuevo_conductor_unidad">Unidad</label>
+                    <input type="text" id="nuevo_conductor_unidad" name="unidad" value="{{ valores_conductor.unidad }}" required>
+
+                    <label for="nuevo_conductor_contrasena">Contraseña</label>
+                    <input type="password" id="nuevo_conductor_contrasena" name="contrasena" autocomplete="new-password" required>
+
+                    <label for="nuevo_conductor_confirmar">Confirmar contraseña</label>
+                    <input type="password" id="nuevo_conductor_confirmar" name="confirmar_contrasena" autocomplete="new-password" required>
+
+                    <button type="submit">Registrar conductor</button>
+                </form>
+            {% endif %}
+
+            <h3>Consultar conductores</h3>
+            <form method="GET" action="{{ url_for('admin.panel') }}">
+                <input type="hidden" name="seccion" value="conductores">
+                <label for="buscar_conductor">Buscar por nombre, usuario o unidad</label>
+                <input type="text" id="buscar_conductor" name="q" value="{{ busqueda }}">
+                <button type="submit">Buscar</button>
+            </form>
+
+            {% if conductores %}
+                {% for conductor in conductores %}
+                    <section class="ruta">
+                        <h3>{{ conductor.nombre }}</h3>
+                        <p><strong>Usuario:</strong> {{ conductor.usuario }}</p>
+                        <p><strong>Unidad:</strong> {{ conductor.unidad }}</p>
+                        <p><strong>Estado:</strong> {{ 'Activo' if conductor.activo else 'Inactivo' }}</p>
+                        <a class="boton" href="{{ url_for('admin.editar_conductor_admin', conductor_id=conductor.id) }}">Editar</a>
+                        <form method="POST" action="{{ url_for('admin.estado_conductor_admin', conductor_id=conductor.id) }}">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                            <input type="hidden" name="activo" value="{{ '0' if conductor.activo else '1' }}">
+                            <button type="submit">{{ 'Desactivar' if conductor.activo else 'Activar' }}</button>
+                        </form>
+                    </section>
+                {% endfor %}
+            {% else %}
+                <p>No se encontraron conductores.</p>
+            {% endif %}
+        </details>
+
+        <details class="ruta" id="rutas" {% if seccion_activa == 'rutas' %}open{% endif %}>
+            <summary>Rutas</summary>
+
+            <h3>{{ 'Editar ruta' if ruta_edicion else 'Agregar ruta' }}</h3>
+            <form method="POST" action="{{ url_for('admin.editar_ruta_admin', ruta_id=ruta_edicion.id) if ruta_edicion else url_for('admin.rutas_admin') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                <label for="ruta_nombre">Nombre</label>
+                <input type="text" id="ruta_nombre" name="nombre" value="{{ valores_ruta.nombre }}" required>
+
+                <label for="ruta_destinos">Destinos</label>
+                <textarea id="ruta_destinos" name="destinos" rows="3">{{ valores_ruta.destinos }}</textarea>
+
+                <label for="ruta_descripcion">Descripción</label>
+                <textarea id="ruta_descripcion" name="descripcion" rows="4">{{ valores_ruta.descripcion }}</textarea>
+
+                <label for="ruta_estado">Estado</label>
+                <select id="ruta_estado" name="estado" required>
+                    <option value="Por_verificar" {{ 'selected' if valores_ruta.estado == 'Por_verificar' else '' }}>Por verificar</option>
+                    <option value="activa" {{ 'selected' if valores_ruta.estado == 'activa' else '' }}>Activa</option>
+                    <option value="inactiva" {{ 'selected' if valores_ruta.estado == 'inactiva' else '' }}>Inactiva</option>
+                </select>
+
+                <button type="submit">{{ 'Guardar ruta' if ruta_edicion else 'Agregar ruta' }}</button>
+            </form>
+            {% if ruta_edicion %}
+                <a href="{{ url_for('admin.panel', seccion='rutas') }}">Cancelar edición</a>
+            {% endif %}
+
+            <h3>Rutas registradas</h3>
+            {% if rutas %}
+                {% for ruta in rutas %}
+                    <section class="ruta">
+                        <h3>{{ ruta.nombre }}</h3>
+                        <p><strong>Destinos:</strong> {{ ruta.destinos or 'Sin destinos capturados' }}</p>
+                        <p><strong>Descripción:</strong> {{ ruta.descripcion or 'Sin descripción' }}</p>
+                        <p><strong>Estado:</strong> {{ ruta.estado or 'Por verificar' }}</p>
+                        <a class="boton" href="{{ url_for('admin.editar_ruta_admin', ruta_id=ruta.id) }}">Editar ruta</a>
+                    </section>
+                {% endfor %}
+            {% else %}
+                <p>Aún no hay rutas registradas.</p>
+            {% endif %}
+        </details>
+
+        <details class="ruta" id="paradas" {% if seccion_activa == 'paradas' %}open{% endif %}>
+            <summary>Paradas</summary>
+
+            <form method="GET" action="{{ url_for('admin.panel') }}">
+                <input type="hidden" name="seccion" value="paradas">
+                <label for="filtro_ruta">Consultar por ruta</label>
+                <select id="filtro_ruta" name="ruta_id">
+                    <option value="">Todas las rutas</option>
+                    {% for ruta in rutas %}
+                        <option value="{{ ruta.id }}" {{ 'selected' if ruta.id == ruta_seleccionada else '' }}>{{ ruta.nombre }}</option>
+                    {% endfor %}
+                </select>
+                <button type="submit">Consultar</button>
+            </form>
+
+            {% if parada_edicion %}
+                <h3>Editar parada de {{ parada_edicion.ruta }}</h3>
+                <form method="POST" action="{{ url_for('admin.editar_parada_admin', recorrido_id=parada_edicion.recorrido_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                    <label for="editar_parada_nombre">Nombre</label>
+                    <input type="text" id="editar_parada_nombre" name="nombre" value="{{ valores_parada.nombre }}" required>
+
+                    <label for="editar_parada_ubicacion">Ubicación o referencia (opcional)</label>
+                    <input type="text" id="editar_parada_ubicacion" name="ubicacion" value="{{ valores_parada.ubicacion or '' }}">
+
+                    <label for="editar_parada_latitud">Latitud (opcional)</label>
+                    <input type="text" id="editar_parada_latitud" name="latitud" inputmode="decimal" value="{{ valores_parada.latitud or '' }}">
+
+                    <label for="editar_parada_longitud">Longitud (opcional)</label>
+                    <input type="text" id="editar_parada_longitud" name="longitud" inputmode="decimal" value="{{ valores_parada.longitud or '' }}">
+
+                    <label for="editar_parada_orden">Orden dentro de la ruta</label>
+                    <input type="number" id="editar_parada_orden" name="orden" min="1" value="{{ valores_parada.orden }}" required>
+
+                    <button type="submit">Guardar parada</button>
+                </form>
+                <a href="{{ url_for('admin.panel', seccion='paradas', ruta_id=parada_edicion.ruta_id) }}">Cancelar edición</a>
+            {% elif rutas %}
+                <h3>Agregar parada</h3>
+                <form method="POST" action="{{ url_for('admin.paradas_admin') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+                    <label for="nueva_parada_ruta">Ruta</label>
+                    <select id="nueva_parada_ruta" name="ruta_id" required>
+                        <option value="">Selecciona una ruta</option>
+                        {% for ruta in rutas %}
+                            <option value="{{ ruta.id }}" {{ 'selected' if ruta.id == valores_parada.ruta_id else '' }}>{{ ruta.nombre }}</option>
+                        {% endfor %}
+                    </select>
+
+                    <label for="nueva_parada_nombre">Nombre</label>
+                    <input type="text" id="nueva_parada_nombre" name="nombre" value="{{ valores_parada.nombre }}" required>
+
+                    <label for="nueva_parada_ubicacion">Ubicación o referencia (opcional)</label>
+                    <input type="text" id="nueva_parada_ubicacion" name="ubicacion" value="{{ valores_parada.ubicacion or '' }}">
+
+                    <label for="nueva_parada_latitud">Latitud (opcional)</label>
+                    <input type="text" id="nueva_parada_latitud" name="latitud" inputmode="decimal" value="{{ valores_parada.latitud or '' }}">
+
+                    <label for="nueva_parada_longitud">Longitud (opcional)</label>
+                    <input type="text" id="nueva_parada_longitud" name="longitud" inputmode="decimal" value="{{ valores_parada.longitud or '' }}">
+
+                    <label for="nueva_parada_orden">Orden dentro de la ruta</label>
+                    <input type="number" id="nueva_parada_orden" name="orden" min="1" value="{{ valores_parada.orden }}" required>
+
+                    <button type="submit">Agregar parada</button>
+                </form>
+            {% else %}
+                <p>Primero agrega una ruta para poder asociarle paradas.</p>
+            {% endif %}
+
+            <h3>Paradas registradas</h3>
+            {% if paradas %}
+                {% for parada in paradas %}
+                    <section class="ruta">
+                        <h3>{{ parada.orden }}. {{ parada.nombre }}</h3>
+                        <p><strong>Ruta:</strong> {{ parada.ruta }}</p>
+                        <p><strong>Ubicación:</strong> {{ parada.ubicacion or 'Sin ubicación capturada' }}</p>
+                        {% if parada.latitud is not none and parada.longitud is not none %}
+                            <p><strong>Coordenadas:</strong> {{ parada.latitud }}, {{ parada.longitud }}</p>
+                        {% else %}
+                            <p><strong>Coordenadas:</strong> Sin información</p>
+                        {% endif %}
+                        <a class="boton" href="{{ url_for('admin.editar_parada_admin', recorrido_id=parada.recorrido_id) }}">Editar parada y orden</a>
+                    </section>
+                {% endfor %}
+            {% else %}
+                <p>No hay paradas asociadas a {{ 'esta ruta' if ruta_seleccionada else 'rutas' }}.</p>
+            {% endif %}
+        </details>
+
+        <form method="POST" action="{{ url_for('admin.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <button type="submit">Cerrar sesión</button>
+        </form>
+    </div>
+</body>
+
+</html>

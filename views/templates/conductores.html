@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Panel del conductor | VÍA</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <div class="contenedor">
+
+        <h1>VÍA</h1>
+
+        <p class="eslogan">Tu camino, más sencillo.</p>
+
+        <h2>Panel del conductor</h2>
+
+        <p>Bienvenido, {{ nombre }}.</p>
+        {% with mensajes = get_flashed_messages() %}
+        {% for mensaje in mensajes %}
+            <p>{{ mensaje }}</p>
+        {% endfor %}
+        {% endwith %}
+
+        <p>Desde aquí podrás administrar tu recorrido.</p>
+
+        {% if viaje %}
+
+    <p>Estado del recorrido: <strong>ACTIVO</strong></p>
+    <p id="estado-gps"> Activando GPS...</p>
+    <div class="ocupacion-conductor">
+
+    <h3>Ocupación de tu unidad</h3>
+
+    <button type="button" onclick="actualizarOcupacion('con_espacio')">
+        🟢 Con espacio
+    </button>
+
+    <button type="button" onclick="actualizarOcupacion('ocupada')">
+        🟡 Ocupada
+    </button>
+
+    <button type="button" onclick="actualizarOcupacion('llena')">
+        🔴 Llena
+    </button>
+
+    <p id="estado-ocupacion"></p>
+
+    </div>
+    <form method="POST" action="{{ url_for('conductores.finalizar') }}">
+        <button type="submit">Finalizar recorrido</button>
+    </form>
+        <script>
+            const estadoGPS = document.getElementById('estado-gps');
+
+            let ultimaActualizacion = 0;
+            let enviandoUbicacion = false;
+
+            if (!navigator.geolocation) {
+
+                estadoGPS.textContent = 'GPS no disponible en este navegador.';
+
+            } else {
+
+                navigator.geolocation.watchPosition(
+
+                    async function (posicion) {
+
+                        const ahora = Date.now();
+
+                        if (ahora - ultimaActualizacion < 5000) {
+                            return;
+                        }
+
+                        if (enviandoUbicacion) {
+                            return;
+                        }
+
+                        enviandoUbicacion = true;
+
+                        const datos = {
+                            latitud: posicion.coords.latitude,
+                            longitud: posicion.coords.longitude,
+                            precision: posicion.coords.accuracy
+                        };
+
+                        try {
+
+                            const respuesta = await fetch(
+                                "{{ url_for('conductores.recibir_ubicacion') }}",
+                                {
+                                    method: 'POST',
+                                    headers: {
+                                        'Content-Type': 'application/json'
+                                    },
+                                    body: JSON.stringify(datos)
+                                }
+                            );
+
+                            if (respuesta.ok) {
+
+                                estadoGPS.textContent =
+                                    'GPS activo. Ubicación actualizada.';
+
+                                ultimaActualizacion = ahora;
+
+                            } else {
+
+                                estadoGPS.textContent =
+                                    'No se pudo enviar la ubicación.';
+                            }
+
+                        } catch (error) {
+
+                            estadoGPS.textContent =
+                                'Error de conexión con VÍA.';
+
+                        } finally {
+
+                            enviandoUbicacion = false;
+                        }
+                    },
+
+                    function (error) {
+
+                        if (error.code === 1) {
+                            estadoGPS.textContent =
+                                'Permiso de ubicación denegado.';
+                        }
+
+                        else if (error.code === 2) {
+                            estadoGPS.textContent =
+                                'No se pudo obtener la ubicación.';
+                        }
+
+                        else if (error.code === 3) {
+                            estadoGPS.textContent =
+                                'Tiempo agotado al obtener GPS.';
+                        }
+
+                    },
+
+                    {
+                        enableHighAccuracy: true,
+                        maximumAge: 5000,
+                        timeout: 15000
+                    }
+
+                );
+            }
+        </script>
+        <script>
+            async function actualizarOcupacion(nivel) {
+
+                const estado = document.getElementById('estado-ocupacion');
+
+                estado.textContent = 'Actualizando ocupación...';
+
+                try {
+
+                    const respuesta = await fetch(
+                        "{{ url_for('conductores.recibir_ocupacion') }}",
+                        {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ nivel: nivel })
+                        }
+                    );
+
+                    const datos = await respuesta.json();
+
+                    if (respuesta.ok) {
+                        estado.textContent = 'Ocupación actualizada correctamente.';
+                    } else {
+                        estado.textContent = datos.error || 'No se pudo actualizar.';
+                    }
+
+                } catch (error) {
+                    estado.textContent = 'Error de conexión con VÍA.';
+                }
+            }
+        </script>
+
+    {% else %}
+
+    <p>No tienes ningún recorrido activo.</p>
+
+        {% if rutas %}
+
+    <form method="POST" action="{{ url_for('conductores.iniciar') }}">
+       <label for="ruta_id">Selecciona la ruta que vas a realizar:</label>
+       <select name="ruta_id" id="ruta_id" required>
+         <option value="">Selecciona una ruta</option>
+                     {% for ruta in rutas %}
+            <option value="{{ ruta.id }}">
+                {{ ruta.nombre }} - {{ ruta.destinos or 'Destinos por verificar' }}
+            </option>
+                    {% endfor %}
+       </select>
+       <button type="submit">Iniciar recorrido</button>
+    </form>
+
+            {% else %}
+        <p>No hay rutas registradas para iniciar un recorrido</p>
+            {% endif %}
+    {% endif %}
+        <p>
+            <a href="{{ url_for('conductores.salir') }}">
+                Cerrar sesión
+            </a>
+        </p>
+
+    </div>
+
+</body>
+</html>

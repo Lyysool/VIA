@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Recorrido | VÍA</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+        crossorigin="">
+</head>
+
+<body>
+
+    <div class="contenedor">
+
+        <h1>VÍA</h1>
+
+        <p class="eslogan">Tu camino, más sencillo.</p>
+
+        <h2>Recorrido de la ruta</h2>
+
+        <div class="unidades-activas">
+            <h3>Mapa de unidades y paradas</h3>
+            <p id="estado-mapa" class="mapa-mensaje" role="status">
+                El mapa mostrará las paradas con coordenadas guardadas y las unidades cuando envíen su ubicación.
+            </p>
+            <div id="mapa-unidades" class="mapa-unidades" aria-label="Mapa de unidades y paradas" hidden></div>
+
+            <section class="estimacion-tiempo" aria-labelledby="titulo-estimacion">
+                <h3 id="titulo-estimacion">Tiempo estimado</h3>
+                {% if destino %}
+                    <p>Destino que buscaste: <strong>{{ destino }}</strong></p>
+                {% endif %}
+
+                <label for="parada-abordaje">Parada donde vas a subir</label>
+                <select id="parada-abordaje">
+                    <option value="">Selecciona tu parada de abordaje</option>
+                </select>
+
+                <label for="parada-destino">Parada donde vas a bajar</label>
+                <select id="parada-destino">
+                    <option value="">Selecciona tu parada destino</option>
+                </select>
+
+                <p id="eta-unidad" class="estimacion-estado" role="status">
+                    Elige dónde vas a subir para estimar la llegada de una unidad.
+                </p>
+                <p id="eta-trayecto" class="estimacion-estado" role="status">
+                    Elige las paradas de abordaje y destino para estimar el trayecto.
+                </p>
+                <p class="estimacion-nota">
+                    Estimación vial aproximada: no sigue necesariamente el recorrido de la rutera y no considera tráfico en vivo.
+                </p>
+                <p class="estimacion-nota">
+                    Para calcular los tiempos, las coordenadas de las unidades y paradas se consultan con OSRM.
+                </p>
+                <p class="atribucion-ruteo">Cálculo de calles: OSRM · Datos de mapa: OpenStreetMap</p>
+            </section>
+
+            <h3>Ruteras de esta ruta</h3>
+            <div id="lista-unidades">
+                Consultando unidades...
+            </div>
+        </div>
+
+        {% if paradas %}
+            <section class="paradas-recorrido">
+                <h3>Paradas registradas para esta ruta</h3>
+                <ol>
+                    {% for parada in paradas %}
+                        <li class="parada-mapa"
+                            data-indice="{{ loop.index0 }}"
+                            data-latitud="{{ parada.latitud if parada.latitud is not none else '' }}"
+                            data-longitud="{{ parada.longitud if parada.longitud is not none else '' }}">
+                            <strong>{{ parada.nombre }}</strong>
+                            {% if parada.ubicacion %}
+                                <p>{{ parada.ubicacion }}</p>
+                            {% endif %}
+                        </li>
+                    {% endfor %}
+                </ol>
+            </section>
+        {% else %}
+            <p>Todavía no hay paradas registradas para esta ruta.</p>
+        {% endif %}
+
+        <nav aria-label="Navegación de pasajeros">
+            <a class="boton" href="{{ url_for('ruteras') }}">Volver a rutas</a>
+            <a href="{{ url_for('buscar') }}">Buscar otro destino</a>
+            <a href="{{ url_for('inicio') }}">Volver al inicio</a>
+        </nav>
+
+        <p class="demostracion">Modo demostración</p>
+
+    </div>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+        crossorigin=""></script>
+    <script>
+    const listaUnidades = document.getElementById('lista-unidades');
+    const contenedorMapa = document.getElementById('mapa-unidades');
+    const estadoMapa = document.getElementById('estado-mapa');
+    const selectorAbordaje = document.getElementById('parada-abordaje');
+    const selectorDestino = document.getElementById('parada-destino');
+    const estadoEtaUnidad = document.getElementById('eta-unidad');
+    const estadoEtaTrayecto = document.getElementById('eta-trayecto');
+    const destinoBuscado = {{ destino|default('', true)|tojson }};
+    const marcadoresUnidades = new Map();
+    const paradasRuta = Array.from(
+        document.querySelectorAll('.parada-mapa')
+    ).map(elemento => ({
+        indice: Number(elemento.dataset.indice),
+        nombre: elemento.querySelector('strong')?.textContent.trim() || 'Parada',
+        ubicacion: elemento.querySelector('p')?.textContent.trim() || '',
+        coordenadas: obtenerCoordenadas(
+            elemento.dataset.latitud,
+            elemento.dataset.longitud
+        )
+    }));
+    const paradasConCoordenadas = paradasRuta.filter(parada => parada.coordenadas);
+
+    let mapa = null;
+    let mapaEnfocadoEnUnidad = false;
+    let unidadesActuales = [];
+    let ultimaConsultaEtaUnidad = 0;
+    let consultaEtaUnidadEnCurso = false;
+    let revisionEtaTrayecto = 0;
+    let ultimaSolicitudRuteo = 0;
+    let colaSolicitudesRuteo = Promise.resolve();
+    const cacheEtaTrayecto = new Map();
+    const URL_SERVICIO_RUTAS = 'https://router.project-osrm.org';
+
+    function obtenerCoordenadas(latitud, longitud) {
+        if (latitud === null || latitud === undefined || latitud === '' ||
+            longitud === null || longitud === undefined || longitud === '') {
+            return null;
+        }
+
+        const latitudNumerica = Number(latitud);
+        const longitudNumerica = Number(longitud);
+
+        if (!Number.isFinite(latitudNumerica) ||
+            !Number.isFinite(longitudNumerica) ||
+            latitudNumerica < -90 || latitudNumerica > 90 ||
+            longitudNumerica < -180 || longitudNumerica > 180) {
+            return null;
+        }
+
+        return [latitudNumerica, longitudNumerica];
+    }
+
+    function normalizarTexto(texto) {
+        return String(texto || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .trim()
+            .toLowerCase();
+    }
+
+    function configurarSelectoresParadas() {
+        [selectorAbordaje, selectorDestino].forEach(selector => {
+            paradasRuta.forEach(parada => {
+                const opcion = document.createElement('option');
+                opcion.value = String(parada.indice);
+                opcion.textContent = parada.coordenadas
+                    ? parada.nombre
+                    : parada.nombre + ' (sin coordenadas)';
+                opcion.disabled = !parada.coordenadas;
+                selector.appendChild(opcion);
+            });
+        });
+
+        const termino = normalizarTexto(destinoBuscado);
+        if (!termino) {
+            return;
+        }
+
+        const coincidencias = paradasConCoordenadas.filter(parada => {
+            const nombre = normalizarTexto(parada.nombre);
+            const ubicacion = normalizarTexto(parada.ubicacion);
+            return nombre === termino || ubicacion === termino ||
+                nombre.includes(termino) || ubicacion.includes(termino);
+        });
+
+        if (coincidencias.length === 1) {
+            selectorDestino.value = String(coincidencias[0].indice);
+        }
+    }
+
+    function paradaSeleccionada(selector) {
+        if (!selector.value) {
+            return null;
+        }
+
+        const indice = Number(selector.value);
+        return paradasRuta.find(parada => parada.indice === indice) || null;
+    }
+
+    function coordenadasOSRM(coordenadas) {
+        return coordenadas[1] + ',' + coordenadas[0];
+    }
+
+    async function solicitarRuteo(url) {
+        const solicitud = colaSolicitudesRuteo.then(async () => {
+            const espera = Math.max(0, 1200 - (Date.now() - ultimaSolicitudRuteo));
+            if (espera > 0) {
+                await new Promise(resolve => window.setTimeout(resolve, espera));
+            }
+
+            ultimaSolicitudRuteo = Date.now();
+            const respuesta = await fetch(url);
+            if (!respuesta.ok) {
+                throw new Error('No se pudo consultar el servicio de rutas');
+            }
+            return respuesta.json();
+        });
+
+        colaSolicitudesRuteo = solicitud.catch(() => undefined);
+        return solicitud;
+    }
+
+    function formatoMinutos(segundos) {
+        return Math.max(1, Math.ceil(segundos / 60));
+    }
+
+    async function actualizarEtaTrayecto() {
+        const revision = ++revisionEtaTrayecto;
+        const origen = paradaSeleccionada(selectorAbordaje);
+        const destino = paradaSeleccionada(selectorDestino);
+
+        if (!origen || !destino) {
+            estadoEtaTrayecto.textContent =
+                'Selecciona las paradas donde subirás y bajarás.';
+            return;
+        }
+
+        if (!origen.coordenadas || !destino.coordenadas) {
+            estadoEtaTrayecto.textContent =
+                'Se necesitan coordenadas guardadas en ambas paradas.';
+            return;
+        }
+
+        if (origen.indice === destino.indice) {
+            estadoEtaTrayecto.textContent =
+                'Elige dos paradas diferentes para estimar el trayecto.';
+            return;
+        }
+
+        const claveCache = origen.coordenadas.join(',') + '|' +
+            destino.coordenadas.join(',');
+        if (cacheEtaTrayecto.has(claveCache)) {
+            estadoEtaTrayecto.textContent = cacheEtaTrayecto.get(claveCache);
+            return;
+        }
+
+        estadoEtaTrayecto.textContent = 'Calculando el tiempo entre paradas...';
+        try {
+            const coordenadas = [
+                coordenadasOSRM(origen.coordenadas),
+                coordenadasOSRM(destino.coordenadas)
+            ].join(';');
+            const url = URL_SERVICIO_RUTAS + '/route/v1/driving/' + coordenadas +
+                '?overview=false&steps=false';
+            const datos = await solicitarRuteo(url);
+            if (revision !== revisionEtaTrayecto) {
+                return;
+            }
+            const segundos = datos.routes?.[0]?.duration;
+
+            if (datos.code !== 'Ok' || !Number.isFinite(segundos)) {
+                throw new Error('No hay un trayecto vial disponible');
+            }
+
+            const resultado = 'De ' + origen.nombre + ' a ' + destino.nombre +
+                ': aproximadamente ' + formatoMinutos(segundos) + ' min por calles.';
+            cacheEtaTrayecto.set(claveCache, resultado);
+            estadoEtaTrayecto.textContent = resultado;
+        } catch (error) {
+            if (revision === revisionEtaTrayecto) {
+                estadoEtaTrayecto.textContent =
+                    'No se pudo calcular el tiempo entre estas paradas.';
+            }
+        }
+    }
+
+    async function actualizarEtaUnidad(forzar = false) {
+        const parada = paradaSeleccionada(selectorAbordaje);
+
+        if (!parada) {
+            estadoEtaUnidad.textContent =
+                'Elige dónde vas a subir para estimar la llegada de una unidad.';
+            return;
+        }
+
+        if (!parada.coordenadas) {
+            estadoEtaUnidad.textContent =
+                'Esta parada todavía no tiene coordenadas guardadas.';
+            return;
+        }
+
+        const unidadesConGPS = unidadesActuales.filter(unidad =>
+            obtenerCoordenadas(unidad.latitud, unidad.longitud)
+        );
+
+        if (unidadesConGPS.length === 0) {
+            estadoEtaUnidad.textContent = unidadesActuales.length > 0
+                ? 'Hay viajes activos, pero todavía no recibimos su ubicación GPS.'
+                : 'No hay unidades activas en esta ruta por el momento.';
+            return;
+        }
+
+        if (consultaEtaUnidadEnCurso) {
+            return;
+        }
+
+        const ahora = Date.now();
+        if (!forzar && ahora - ultimaConsultaEtaUnidad < 60000) {
+            return;
+        }
+
+        ultimaConsultaEtaUnidad = ahora;
+        consultaEtaUnidadEnCurso = true;
+        const indiceParadaConsultada = parada.indice;
+        estadoEtaUnidad.textContent = 'Calculando llegada aproximada...';
+
+        try {
+            const origenes = unidadesConGPS.map(unidad =>
+                obtenerCoordenadas(unidad.latitud, unidad.longitud)
+            );
+            const coordenadas = [
+                ...origenes.map(coordenadasOSRM),
+                coordenadasOSRM(parada.coordenadas)
+            ].join(';');
+            const indicesOrigen = origenes.map((_, indice) => indice).join(';');
+            const indiceDestino = origenes.length;
+            const url = URL_SERVICIO_RUTAS + '/table/v1/driving/' + coordenadas +
+                '?sources=' + encodeURIComponent(indicesOrigen) +
+                '&destinations=' + indiceDestino + '&annotations=duration';
+            const datos = await solicitarRuteo(url);
+            if (paradaSeleccionada(selectorAbordaje)?.indice !== indiceParadaConsultada) {
+                return;
+            }
+
+            if (datos.code !== 'Ok' || !Array.isArray(datos.durations)) {
+                throw new Error('No se pudieron calcular las duraciones');
+            }
+
+            const estimaciones = datos.durations.map((fila, indice) => ({
+                unidad: unidadesConGPS[indice],
+                segundos: fila?.[0]
+            })).filter(estimacion => Number.isFinite(estimacion.segundos));
+
+            if (estimaciones.length === 0) {
+                estadoEtaUnidad.textContent =
+                    'No se pudo calcular la llegada con las ubicaciones actuales.';
+                return;
+            }
+
+            estimaciones.sort((a, b) => a.segundos - b.segundos);
+            const mejor = estimaciones[0];
+            estadoEtaUnidad.textContent = 'La unidad ' +
+                (mejor.unidad.unidad || '') + ' podría llegar a ' + parada.nombre +
+                ' en aproximadamente ' + formatoMinutos(mejor.segundos) + ' min por calles.';
+        } catch (error) {
+            if (paradaSeleccionada(selectorAbordaje)?.indice === indiceParadaConsultada) {
+                estadoEtaUnidad.textContent =
+                    'No se pudo calcular la llegada aproximada en este momento.';
+            }
+        } finally {
+            consultaEtaUnidadEnCurso = false;
+            const paradaActual = paradaSeleccionada(selectorAbordaje);
+            if (paradaActual && paradaActual.indice !== indiceParadaConsultada) {
+                actualizarEtaUnidad(true);
+            }
+        }
+    }
+
+    configurarSelectoresParadas();
+    selectorAbordaje.addEventListener('change', () => {
+        actualizarEtaUnidad(true);
+        actualizarEtaTrayecto();
+    });
+    selectorDestino.addEventListener('change', actualizarEtaTrayecto);
+
+    function crearPopupParada(parada) {
+        const contenido = document.createElement('div');
+        const nombre = document.createElement('strong');
+        nombre.textContent = parada.nombre;
+        contenido.appendChild(nombre);
+        return contenido;
+    }
+
+    function crearPopupUnidad(unidad) {
+        const contenido = document.createElement('div');
+        const nombre = document.createElement('strong');
+        nombre.textContent = unidad.unidad || 'Unidad';
+
+        const ruta = document.createElement('p');
+        ruta.textContent = 'Ruta: ' + (unidad.ruta || 'Sin información');
+
+        const nivelesOcupacion = {
+            con_espacio: 'Con espacio',
+            ocupada: 'Ocupada',
+            llena: 'Llena'
+        };
+        const ocupacion = document.createElement('p');
+        ocupacion.textContent = 'Ocupación: ' +
+            (nivelesOcupacion[unidad.ocupacion] || 'Sin información');
+
+        contenido.append(nombre, ruta, ocupacion);
+        return contenido;
+    }
+
+    function ajustarVista(coordenadas) {
+        if (coordenadas.length === 1) {
+            mapa.setView(coordenadas[0], 15);
+            return;
+        }
+
+        mapa.fitBounds(L.latLngBounds(coordenadas).pad(0.15), { maxZoom: 15 });
+    }
+
+    function iniciarMapa(coordenadasIniciales) {
+        if (mapa || coordenadasIniciales.length === 0) {
+            return;
+        }
+
+        if (typeof L === 'undefined') {
+            estadoMapa.textContent =
+                'No se pudo cargar el mapa. La lista de unidades sigue disponible.';
+            return;
+        }
+
+        contenedorMapa.hidden = false;
+        estadoMapa.hidden = true;
+
+        mapa = L.map(contenedorMapa);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        }).addTo(mapa);
+        ajustarVista(coordenadasIniciales);
+
+        paradasConCoordenadas.forEach(parada => {
+            L.circleMarker(parada.coordenadas, {
+                radius: 7,
+                color: '#123b59',
+                fillColor: '#1684b9',
+                fillOpacity: 1
+            }).addTo(mapa).bindPopup(crearPopupParada(parada));
+        });
+
+        window.setTimeout(() => mapa.invalidateSize(), 0);
+    }
+
+    if (paradasConCoordenadas.length > 0) {
+        iniciarMapa(paradasConCoordenadas.map(parada => parada.coordenadas));
+    }
+
+    async function consultarUnidades() {
+        try {
+            const respuesta = await fetch(
+                "{{ url_for('conductores.unidades_activas', ruta_id=ruta_id) }}"
+            );
+
+            if (!respuesta.ok) {
+                throw new Error('Error al consultar unidades');
+            }
+
+            const unidades = await respuesta.json();
+            unidadesActuales = unidades;
+
+            listaUnidades.replaceChildren();
+
+            if (unidades.length === 0) {
+                listaUnidades.textContent =
+                    'No hay unidades activas en esta ruta por el momento.';
+                actualizarMarcadores(unidades);
+                actualizarEtaUnidad(true);
+                return;
+            }
+
+            const unidadesConCoordenadas = unidades.map(unidad => ({
+                unidad,
+                coordenadas: obtenerCoordenadas(unidad.latitud, unidad.longitud)
+            }));
+            const coordenadasUnidades = unidadesConCoordenadas
+                .filter(item => item.coordenadas)
+                .map(item => item.coordenadas);
+
+            if (!mapa && coordenadasUnidades.length > 0) {
+                iniciarMapa([
+                    ...paradasConCoordenadas.map(parada => parada.coordenadas),
+                    ...coordenadasUnidades
+                ]);
+                mapaEnfocadoEnUnidad = true;
+            }
+
+            if (mapa && !mapaEnfocadoEnUnidad && coordenadasUnidades.length > 0) {
+                ajustarVista([
+                    ...paradasConCoordenadas.map(parada => parada.coordenadas),
+                    ...coordenadasUnidades
+                ]);
+                mapaEnfocadoEnUnidad = true;
+            }
+
+            unidades.forEach(unidad => {
+                const tarjeta = document.createElement('div');
+
+                const nombre = document.createElement('h4');
+                nombre.textContent = unidad.unidad;
+
+                const ruta = document.createElement('p');
+                ruta.textContent = 'Ruta: ' + unidad.ruta;
+
+                const coordenadas = obtenerCoordenadas(unidad.latitud, unidad.longitud);
+                const ubicacion = document.createElement('p');
+                ubicacion.textContent = coordenadas
+                    ? 'Ubicación: ' + coordenadas[0] + ', ' + coordenadas[1]
+                    : 'Esperando ubicación GPS.';
+
+                const ocupacion = document.createElement('p');
+                const estadoOcupacion = {
+                    con_espacio: '🧍🏼‍♀️ Con Espacio',
+                    ocupada: '👩‍👦 Ocupada',
+                    llena: '👨‍👩‍👧‍👦 Llena'
+                };
+                ocupacion.textContent =
+                    'Ocupacion: ' +
+                    (estadoOcupacion[unidad.ocupacion] || 'Sin informacion');
+
+                tarjeta.append(nombre, ruta, ubicacion, ocupacion);
+                listaUnidades.appendChild(tarjeta);
+            });
+
+            actualizarMarcadores(unidades);
+            actualizarEtaUnidad();
+
+        } catch (error) {
+            listaUnidades.textContent =
+                'No se pudo consultar la información de las unidades.';
+        }
+    }
+
+    function actualizarMarcadores(unidades) {
+        const unidadesConCoordenadas = unidades.map(unidad => ({
+            unidad,
+            coordenadas: obtenerCoordenadas(unidad.latitud, unidad.longitud)
+        })).filter(item => item.coordenadas);
+
+        if (!mapa && unidadesConCoordenadas.length > 0) {
+            iniciarMapa([
+                ...paradasConCoordenadas.map(parada => parada.coordenadas),
+                ...unidadesConCoordenadas.map(item => item.coordenadas)
+            ]);
+            mapaEnfocadoEnUnidad = true;
+        }
+
+        if (!mapa) {
+            return;
+        }
+
+        const idsVisibles = new Set();
+
+        unidadesConCoordenadas.forEach(({ unidad, coordenadas }) => {
+            const viajeId = String(unidad.viaje_id);
+            idsVisibles.add(viajeId);
+
+            let marcador = marcadoresUnidades.get(viajeId);
+            if (!marcador) {
+                marcador = L.marker(coordenadas, {
+                    title: unidad.unidad || 'Unidad',
+                    alt: 'Ubicación de ' + (unidad.unidad || 'una unidad')
+                }).addTo(mapa).bindPopup(crearPopupUnidad(unidad));
+                marcadoresUnidades.set(viajeId, marcador);
+            } else {
+                marcador.setLatLng(coordenadas);
+                marcador.getPopup().setContent(crearPopupUnidad(unidad));
+            }
+        });
+
+        marcadoresUnidades.forEach((marcador, viajeId) => {
+            if (!idsVisibles.has(viajeId)) {
+                mapa.removeLayer(marcador);
+                marcadoresUnidades.delete(viajeId);
+            }
+        });
+    }
+
+    consultarUnidades();
+    setInterval(consultarUnidades, 10000);
+    </script>
+
+</body>
+
+</html>

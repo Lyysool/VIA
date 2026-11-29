@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Acceso de conductores | VÍA</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <div class="contenedor">
+
+        <h1>VÍA</h1>
+
+        <p class="eslogan">Tu camino, más sencillo.</p>
+
+        <h2>Acceso de conductores</h2>
+
+        <p>Inicia sesión para administrar tu recorrido.</p>
+
+        <form method="POST">
+
+            <label for="usuario">Nombre de usuario</label>
+            <input
+                type="text"
+                id="usuario"
+                name="usuario"
+                required
+            >
+
+            <label for="contrasena">Contraseña</label>
+            <input
+                type="password"
+                id="contrasena"
+                name="contrasena"
+                required
+            >
+
+            <button type="submit">Iniciar sesión</button>
+
+        </form>
+
+        <a href="{{ url_for('inicio') }}">Volver al inicio</a>
+
+    </div>
+
+</body>
+</html>

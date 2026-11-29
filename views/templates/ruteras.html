@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Consulta de ruteras | VÍA</title>
+
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+    <div class="contenedor">
+
+        <h1>VÍA</h1>
+
+        <p class="eslogan">Tu camino, más sencillo.</p>
+
+        <h2>Consulta de ruteras</h2>
+
+        <p>Consulta las ruteras disponibles en nuestra red de transporte.</p>
+
+        {% if rutas %}
+
+            {% for ruta in rutas %}
+
+                <div class="ruta">
+
+                    <h3>{{ ruta.nombre }}</h3>
+
+                    <p>
+                        <strong>Estado:</strong>
+                        {{ ruta.estado }}
+                    </p>
+
+                    <p>
+                        <strong>Tiempo estimado:</strong>
+                        No disponible
+                    </p>
+
+                    <a class="boton" href="{{ url_for('recorrido', ruta_id=ruta.id) }}">
+                        Ver paradas y unidades
+                    </a>
+
+                </div>
+
+            {% endfor %}
+
+        {% else %}
+
+            <p>No se encontraron ruteras disponibles.</p>
+
+        {% endif %}
+
+        <a href="{{ url_for('inicio') }}">Volver al inicio</a>
+
+        <p class="demostracion">Modo demostración</p>
+
+    </div>
+
+</body>
+</html>

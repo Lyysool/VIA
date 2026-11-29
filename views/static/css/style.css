@@ -1,0 +1,258 @@
+*{
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+body{
+    font-family: 'Poppins', sans-serif;
+    background-color: #e8f2f7;
+    color:#123b59;
+    min-height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    padding: 20px;
+}
+.menu-accesos{
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    z-index: 10;
+    width: auto;
+    min-height: 0;
+    padding: 10px 14px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background-color: rgba(255, 255, 255, 0.96);
+    border: 1px solid #dce8ef;
+    border-radius: 14px;
+    box-shadow: 0 4px 16px rgba(18, 59, 89, 0.12);
+}
+.menu-accesos span{
+    color: #668092;
+    font-size: 11px;
+    font-weight: 600;
+}
+.menu-accesos a{
+    color: #1684b9;
+    font-size: 12px;
+    font-weight: 600;
+    text-decoration: none;
+}
+.menu-accesos a:hover{
+    text-decoration: underline;
+}
+.contenedor {
+    width: 100%;
+    max-width: 450px;
+    background-color:white;
+    padding:35px 25px;
+    border-radius: 20px;
+    text-align: center;
+    box-shadow: 0 5px 20px rgba(18, 59, 89, 0.10);
+}
+
+.eslogan{
+    margin-bottom: 35px;
+    color:#1684b9;
+}
+
+h2{
+    font-size: 22px;
+    margin-bottom: 25px;
+}
+
+button{
+    width: 100%;
+    padding: 17px;
+    margin-bottom: 14px;
+    border: none;
+    border-radius: 12px;
+    background-color: #1684b9;
+    color:white;
+    font-size: 16px;
+    font-weight: bold;
+    cursor:pointer;
+}
+button:hover{
+    background-color: #123b59;
+}
+.demostracion{
+    margin-top: 15px;
+    font-size: 13px;
+    color:#178452;
+}
+.boton{
+    display:block;
+    width: 100%;
+    padding: 17px;
+    margin-bottom: 14px;
+    border-radius: 12px;
+    background-color: #1684b9;
+    color:white;
+    font-size: 16px;
+    font-weight: bold;
+    text-decoration:none;
+    text-align:center;
+
+}
+input[type="text"]{
+    width: 100%;
+    padding: 17px;
+    margin: 15px 0 20px;
+    border: 2px solid #dce8ef;
+    border-radius: 12px;
+    font-family: 'Poppins', sans-serif;
+    font-size: 16px;
+    outline: none;
+}
+input[type="text"]:focus{
+    border-color: #1684b9;
+}
+.contenedor h2{
+    margin-top: 25px;
+    margin-bottom: 55px;
+}
+.contenedor a:not(.boton){
+    display:inline-block;
+    margin-top: 15px;
+    color:#1684b9;
+    text-decoration:none;
+    font-weight:600;
+}
+form button{
+    font-family: 'Poppins', sans-serif;
+}
+.ruta{
+    background-color: #f4f8fb;
+    border: 1px solid #dce8ef;
+    border-radius: 16px;
+    padding: 20px;
+    margin-top: 18px 0;
+    text-align: left;
+}
+.ruta h3{
+    color:#123b59;
+    font-size: 18px;
+    margin-bottom: 12px;
+}
+.ruta p{
+    font-size: 14px;
+    margin: 9px 0;
+    color:#526b7a;
+}
+.mapa-unidades{
+    width: 100%;
+    height: 320px;
+    margin: 14px 0 22px;
+    border: 1px solid #dce8ef;
+    border-radius: 14px;
+    overflow: hidden;
+    background-color: #f4f8fb;
+    z-index: 0;
+}
+.mapa-mensaje{
+    margin: 12px 0 18px;
+    padding: 12px;
+    border-radius: 10px;
+    background-color: #f4f8fb;
+    color: #526b7a;
+    font-size: 14px;
+}
+.estimacion-tiempo{
+    margin: 18px 0 24px;
+    padding: 18px;
+    border: 1px solid #dce8ef;
+    border-radius: 16px;
+    background-color: #f8fbfd;
+    text-align: left;
+}
+.estimacion-tiempo h3{
+    margin-bottom: 12px;
+}
+.estimacion-tiempo label{
+    display: block;
+    margin-top: 12px;
+    color: #123b59;
+    font-size: 14px;
+    font-weight: 600;
+}
+.estimacion-tiempo select{
+    width: 100%;
+    margin-top: 6px;
+    padding: 12px;
+    border: 1px solid #dce8ef;
+    border-radius: 10px;
+    background-color: white;
+    color: #123b59;
+    font: inherit;
+}
+.estimacion-estado{
+    margin: 12px 0;
+    padding: 11px;
+    border-left: 3px solid #1684b9;
+    border-radius: 7px;
+    background-color: white;
+    color: #123b59;
+    font-size: 14px;
+}
+.estimacion-nota,
+.atribucion-ruteo{
+    margin-top: 10px;
+    color: #668092;
+    font-size: 11px;
+    line-height: 1.5;
+}
+.paradas-recorrido{
+    margin-top: 24px;
+    text-align: left;
+}
+.paradas-recorrido h3{
+    margin-bottom: 14px;
+}
+.paradas-recorrido li{
+    margin: 10px 0;
+    padding-left: 4px;
+}
+.ruta button{
+    margin-top: 12px;
+    margin-bottom: 0;
+}
+.media{
+    color:#b7791f;
+}
+.baja{
+    color:#178452;
+}
+.barra-ocupacion {
+    width: 100%;
+    height: 12px;
+    background-color: #E8F2F7;
+    border-radius: 10px;
+    overflow: hidden;
+    margin: 10px 0;
+}
+
+.progreso-ocupacion {
+    height: 100%;
+    background-color: #178452;
+    border-radius: 10px;
+}
+@media (max-width: 480px){
+    .mapa-unidades{
+        height: 260px;
+    }
+    .menu-accesos{
+        top: 10px;
+        right: 10px;
+        padding: 8px 10px;
+        gap: 10px;
+    }
+    .menu-accesos span{
+        font-size: 10px;
+    }
+    .menu-accesos a{
+        font-size: 11px;
+    }
+}

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Resultados|VIA</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="contenedor">
+        <h1>VIA</h1>
+        <p class="eslogan">tu camino tranquilo y seguro hacia la movilidad</p>
+        <h2>Rutas disponibles</h2>
+        <p>Resultados para:
+    <strong>{{ destino }}</strong></p>
+        {%if rutas%}
+            {% for ruta in rutas %}
+                <div class="ruta">
+    <h3>{{ ruta.nombre }}</h3>
+                <p>
+                    {{ ruta.descripcion or 'Sin descripción disponible' }}
+                </p>
+                <p>
+                    <strong>Destinos:</strong> {{ ruta.destinos or 'Sin destinos registrados' }}
+                </p>
+                <p>
+                    <strong>Estado:</strong> {{ ruta.estado }}
+                </p>
+                <a href="{{ url_for('recorrido', ruta_id=ruta.id, destino=destino) }}" class="boton">Ver recorrido</a>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p>No se encontraron rutas disponibles para el destino seleccionado.</p>
+        {% endif %}
+        <a href="{{ url_for('buscar') }}">Volver a buscar</a>
+        <p class="demostracion">Modo demostración</p>
+    </div>
+</body>
+</html>
