@@ -262,12 +262,14 @@ def obtener_unidades_activas(ruta_id=None):
                 ON viajes.ruta_id = rutas.id
             LEFT JOIN ubicaciones_viajes
                 ON viajes.id = ubicaciones_viajes.viaje_id
+            LEFT JOIN (
+                SELECT viaje_id, MAX(id) AS ultimo_id
+                FROM ocupacion
+                GROUP BY viaje_id
+            ) AS ultima_ocupacion
+                ON ultima_ocupacion.viaje_id = viajes.id
             LEFT JOIN ocupacion AS ocupacion_actual
-                ON ocupacion_actual.id = (
-                    SELECT MAX(o.id)
-                    FROM ocupacion AS o
-                    WHERE o.viaje_id = viajes.id
-                )
+                ON ocupacion_actual.id = ultima_ocupacion.ultimo_id
             WHERE viajes.estado = 'activo'
         """
         if ruta_id is None:
