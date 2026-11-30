@@ -3,15 +3,25 @@
     padding: 0;
     box-sizing: border-box;
 }
+:root{
+    --via-azul-profundo: #123b59;
+    --via-azul: #1684b9;
+    --via-fondo: #e8f2f7;
+    --via-borde: #dce8ef;
+    --via-superficie-suave: #f4f8fb;
+    --via-texto-secundario: #526b7a;
+    --via-sombra: 0 10px 28px rgba(18, 59, 89, 0.10);
+}
 body{
     font-family: 'Poppins', sans-serif;
-    background-color: #e8f2f7;
-    color:#123b59;
-    min-height:100vh;
-    display:flex;
-    justify-content:center;
-    align-items:center;
-    padding: 20px;
+    background: linear-gradient(145deg, #e8f2f7 0%, #f5f9fc 58%, #eaf3f8 100%);
+    color: var(--via-azul-profundo);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: clamp(14px, 3vw, 28px);
+    line-height: 1.5;
 }
 .menu-accesos{
     position: fixed;
@@ -45,119 +55,203 @@ body{
 }
 .contenedor {
     width: 100%;
-    max-width: 450px;
-    background-color:white;
-    padding:35px 25px;
+    max-width: 480px;
+    margin: clamp(18px, 5vh, 44px) auto 24px;
+    background-color: #fff;
+    padding: clamp(22px, 4vw, 36px);
+    border: 1px solid rgba(220, 232, 239, 0.9);
     border-radius: 20px;
     text-align: center;
-    box-shadow: 0 5px 20px rgba(18, 59, 89, 0.10);
+    box-shadow: var(--via-sombra);
 }
 
+.contenedor h1{
+    color: var(--via-azul-profundo);
+    font-size: clamp(1.8rem, 5vw, 2.15rem);
+    line-height: 1.15;
+    letter-spacing: 0.02em;
+}
 .eslogan{
-    margin-bottom: 35px;
-    color:#1684b9;
+    margin: 8px 0 26px;
+    color: var(--via-azul);
+    line-height: 1.5;
 }
 
 h2{
-    font-size: 22px;
-    margin-bottom: 25px;
+    color: var(--via-azul-profundo);
+    font-size: clamp(1.2rem, 3.5vw, 1.45rem);
+    line-height: 1.3;
+    margin-bottom: 22px;
 }
 
-button{
+button,
+.boton{
+    display: block;
     width: 100%;
-    padding: 17px;
-    margin-bottom: 14px;
+    min-height: 48px;
+    padding: 13px 16px;
+    margin: 10px 0 14px;
     border: none;
     border-radius: 12px;
-    background-color: #1684b9;
-    color:white;
-    font-size: 16px;
-    font-weight: bold;
-    cursor:pointer;
+    background-color: var(--via-azul);
+    color: #fff;
+    font: inherit;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(22, 132, 185, 0.16);
+    transition: background-color 160ms ease, box-shadow 160ms ease, transform 160ms ease;
 }
-button:hover{
-    background-color: #123b59;
+button:hover,
+.boton:hover{
+    background-color: var(--via-azul-profundo);
+    box-shadow: 0 6px 16px rgba(18, 59, 89, 0.18);
+    transform: translateY(-1px);
+}
+button:focus-visible,
+.boton:focus-visible,
+.contenedor a:not(.boton):focus-visible{
+    outline: 3px solid rgba(22, 132, 185, 0.35);
+    outline-offset: 3px;
 }
 .demostracion{
     margin-top: 15px;
     font-size: 13px;
     color:#178452;
 }
-.boton{
-    display:block;
+.contenedor input[type="text"],
+.contenedor input[type="password"],
+.contenedor input[type="number"],
+.contenedor select,
+.contenedor textarea{
+    display: block;
     width: 100%;
-    padding: 17px;
-    margin-bottom: 14px;
-    border-radius: 12px;
-    background-color: #1684b9;
-    color:white;
-    font-size: 16px;
-    font-weight: bold;
-    text-decoration:none;
-    text-align:center;
-
-}
-input[type="text"]{
-    width: 100%;
-    padding: 17px;
-    margin: 15px 0 20px;
-    border: 2px solid #dce8ef;
-    border-radius: 12px;
+    min-height: 48px;
+    padding: 12px 14px;
+    margin: 8px 0 18px;
+    border: 1px solid var(--via-borde);
+    border-radius: 10px;
+    background-color: #fff;
+    color: var(--via-azul-profundo);
     font-family: 'Poppins', sans-serif;
-    font-size: 16px;
+    font-size: 15px;
+    line-height: 1.4;
     outline: none;
+    transition: border-color 160ms ease, box-shadow 160ms ease;
 }
-input[type="text"]:focus{
-    border-color: #1684b9;
+.contenedor input[type="text"]:focus,
+.contenedor input[type="password"]:focus,
+.contenedor input[type="number"]:focus,
+.contenedor select:focus,
+.contenedor textarea:focus{
+    border-color: var(--via-azul);
+    box-shadow: 0 0 0 3px rgba(22, 132, 185, 0.12);
 }
 .contenedor h2{
-    margin-top: 25px;
-    margin-bottom: 55px;
+    margin-top: 12px;
+    margin-bottom: 22px;
+}
+.contenedor label{
+    display: block;
+    color: var(--via-azul-profundo);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: left;
 }
 .contenedor a:not(.boton){
     display:inline-block;
     margin-top: 15px;
-    color:#1684b9;
+    color: var(--via-azul);
     text-decoration:none;
     font-weight:600;
+}
+.contenedor a:not(.boton):hover{
+    color: var(--via-azul-profundo);
+    text-decoration: underline;
 }
 form button{
     font-family: 'Poppins', sans-serif;
 }
 .ruta{
-    background-color: #f4f8fb;
-    border: 1px solid #dce8ef;
+    background-color: var(--via-superficie-suave);
+    border: 1px solid var(--via-borde);
     border-radius: 16px;
-    padding: 20px;
-    margin-top: 18px 0;
+    padding: clamp(16px, 3vw, 22px);
+    margin: 16px 0;
     text-align: left;
+    box-shadow: 0 3px 12px rgba(18, 59, 89, 0.04);
 }
 .ruta h3{
-    color:#123b59;
-    font-size: 18px;
-    margin-bottom: 12px;
+    color: var(--via-azul-profundo);
+    font-size: 17px;
+    line-height: 1.35;
+    margin-bottom: 10px;
 }
 .ruta p{
     font-size: 14px;
     margin: 9px 0;
-    color:#526b7a;
+    color: var(--via-texto-secundario);
+    overflow-wrap: anywhere;
+}
+details.ruta{
+    padding: 0;
+    overflow: hidden;
+}
+details.ruta > summary{
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 16px 20px;
+    color: var(--via-azul-profundo);
+    background: #edf5fa;
+    font-weight: 700;
+    text-align: left;
+    cursor: pointer;
+    list-style: none;
+}
+details.ruta > summary::-webkit-details-marker{
+    display: none;
+}
+details.ruta > summary::after{
+    content: "+";
+    color: var(--via-azul);
+    font-size: 20px;
+    line-height: 1;
+}
+details.ruta[open] > summary{
+    border-bottom: 1px solid var(--via-borde);
+    background: #e4f1f8;
+}
+details.ruta[open] > summary::after{
+    content: "−";
+}
+details.ruta > :not(summary){
+    margin-left: 16px;
+    margin-right: 16px;
+}
+details.ruta > h3{
+    margin-top: 18px;
 }
 .mapa-unidades{
     width: 100%;
     height: 320px;
     margin: 14px 0 22px;
-    border: 1px solid #dce8ef;
+    border: 1px solid var(--via-borde);
     border-radius: 14px;
     overflow: hidden;
-    background-color: #f4f8fb;
+    background-color: var(--via-superficie-suave);
     z-index: 0;
 }
 .mapa-mensaje{
     margin: 12px 0 18px;
     padding: 12px;
     border-radius: 10px;
-    background-color: #f4f8fb;
-    color: #526b7a;
+    border: 1px solid var(--via-borde);
+    background-color: var(--via-superficie-suave);
+    color: var(--via-texto-secundario);
     font-size: 14px;
 }
 .ayuda-geocodificador,
@@ -207,9 +301,10 @@ form button{
 .estimacion-tiempo{
     margin: 18px 0 24px;
     padding: 18px;
-    border: 1px solid #dce8ef;
+    border: 1px solid var(--via-borde);
+    border-left: 4px solid var(--via-azul);
     border-radius: 16px;
-    background-color: #f8fbfd;
+    background-color: #f5f9fc;
     text-align: left;
 }
 .estimacion-tiempo h3{
@@ -250,6 +345,8 @@ form button{
 }
 .paradas-recorrido{
     margin-top: 24px;
+    padding-top: 20px;
+    border-top: 1px solid var(--via-borde);
     text-align: left;
 }
 .paradas-recorrido h3{
@@ -257,7 +354,11 @@ form button{
 }
 .paradas-recorrido li{
     margin: 10px 0;
-    padding-left: 4px;
+    padding: 11px 13px;
+    border: 1px solid var(--via-borde);
+    border-radius: 10px;
+    background-color: var(--via-superficie-suave);
+    color: var(--via-texto-secundario);
 }
 .ruta button{
     margin-top: 12px;
@@ -283,7 +384,50 @@ form button{
     background-color: #178452;
     border-radius: 10px;
 }
+@media (min-width: 760px){
+    .contenedor:has(> #conductores){
+        max-width: 920px;
+        text-align: left;
+    }
+    .contenedor:has(> #conductores) > h1,
+    .contenedor:has(> #conductores) > .eslogan,
+    .contenedor:has(> #conductores) > h2{
+        text-align: center;
+    }
+}
+
+@media (max-width: 760px){
+    body{
+        padding: 14px;
+    }
+    .contenedor{
+        margin-top: 22px;
+    }
+}
+
 @media (max-width: 480px){
+    .contenedor{
+        padding: 22px 16px;
+        border-radius: 16px;
+    }
+    .eslogan{
+        margin-bottom: 22px;
+    }
+    button,
+    .boton{
+        min-height: 46px;
+        padding: 12px 14px;
+        font-size: 14px;
+    }
+    .ruta{
+        border-radius: 13px;
+    }
+    details.ruta > summary{
+        padding: 14px 16px;
+    }
+    .estimacion-tiempo{
+        padding: 15px;
+    }
     .mapa-unidades{
         height: 260px;
     }
