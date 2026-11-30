@@ -125,6 +125,8 @@
 
     let mapa = null;
     let mapaEnfocadoEnUnidad = false;
+    let lineaRecorrido = null;
+    let lineaRecorridoSolicitada = false;
     let unidadesActuales = [];
     let ultimaConsultaEtaUnidad = 0;
     let consultaEtaUnidadEnCurso = false;
@@ -424,6 +426,51 @@
         mapa.fitBounds(L.latLngBounds(coordenadas).pad(0.15), { maxZoom: 15 });
     }
 
+    async function dibujarLineaRecorrido() {
+        if (!mapa || lineaRecorridoSolicitada || paradasConCoordenadas.length < 2) {
+            return;
+        }
+
+        lineaRecorridoSolicitada = true;
+        const coordenadasRuta = paradasConCoordenadas
+            .map(parada => coordenadasOSRM(parada.coordenadas))
+            .join(';');
+        const url = URL_SERVICIO_RUTAS + '/route/v1/driving/' + coordenadasRuta +
+            '?overview=full&geometries=geojson&steps=false';
+
+        try {
+            const datos = await solicitarRuteo(url);
+            const puntos = datos.routes?.[0]?.geometry?.coordinates;
+            if (datos.code !== 'Ok' || !Array.isArray(puntos) || puntos.length < 2 || !mapa) {
+                return;
+            }
+
+            const coordenadasLinea = puntos
+                .filter(punto => Array.isArray(punto) && punto.length >= 2)
+                .map(([longitud, latitud]) => [Number(latitud), Number(longitud)])
+                .filter(([latitud, longitud]) => Number.isFinite(latitud) && Number.isFinite(longitud));
+
+            if (coordenadasLinea.length < 2) {
+                return;
+            }
+
+            lineaRecorrido = L.polyline(coordenadasLinea, {
+                pane: 'overlayPane',
+                color: '#1684b9',
+                weight: 6,
+                opacity: 0.85,
+                lineCap: 'round',
+                lineJoin: 'round'
+            }).addTo(mapa);
+
+            if (!mapaEnfocadoEnUnidad) {
+                ajustarVista(lineaRecorrido.getLatLngs());
+            }
+        } catch (error) {
+            console.warn('No se pudo dibujar la línea del recorrido.', error);
+        }
+    }
+
     function iniciarMapa(coordenadasIniciales) {
         if (mapa || coordenadasIniciales.length === 0) {
             return;
@@ -454,6 +501,7 @@
             }).addTo(mapa).bindPopup(crearPopupParada(parada));
         });
 
+        dibujarLineaRecorrido();
         window.setTimeout(() => mapa.invalidateSize(), 0);
     }
 
